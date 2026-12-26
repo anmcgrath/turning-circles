@@ -39,7 +39,9 @@ public class TurningCirclesOverlay extends Overlay {
         if (!boatManager.isNavigating())
             return null;
 
-        if (plugin.currentSpeed == 0 && !config.showWhenStopped())
+        boolean showPreview = config.showMousePreview() && (plugin.currentSpeed > 0 || config.showWhenStopped());
+        boolean showCurrent = config.showCurrentCourse() && plugin.currentSpeed > 0;
+        if (!showPreview && !showCurrent)
             return null;
 
         var boat = boatManager.getBoatEntity();
@@ -48,15 +50,29 @@ public class TurningCirclesOverlay extends Overlay {
         var bc = boat.getConfig();
         var boatRect = new Rect(bc.getBoundsX(), bc.getBoundsY(), bc.getBoundsWidth(), bc.getBoundsHeight());
 
-        var mouseHeading = plugin.calculateMouseHeading(client, boat.getLocalLocation());
+        int orientation = boat.getTargetOrientation();
+        int course = plugin.course.heading(orientation);
 
-        var paths = generateSteps(
-                config.nSteps(),
-                boat.getTargetOrientation(),
-                mouseHeading);
+        if (showPreview) {
+            int mouseHeading = plugin.calculateMouseHeading(client, boat.getLocalLocation());
+            if (!showCurrent || mouseHeading != course)
+                drawPath(g, boat, boatRect, mouseHeading, config.renderColor(), config.fillColor(),
+                        config.fadeOutlineAlpha() ? config.finalOutlineAlpha() : -1,
+                        config.fadeBackgroundAlpha() ? config.finalBackgroundAlpha() : -1);
+        }
+        if (showCurrent)
+            drawPath(g, boat, boatRect, course, config.courseColor(), config.currentFillColor(),
+                    config.currentFadeOutlineAlpha() ? config.currentFinalOutlineAlpha() : -1,
+                    config.currentFadeBackgroundAlpha() ? config.currentFinalBackgroundAlpha() : -1);
 
-        var outline = config.renderColor();
-        var bg = config.fillColor();
+        return null;
+    }
+
+    private void drawPath(Graphics2D g, WorldEntity boat, Rect boatRect, int heading,
+                          Color outline, Color bg, int outlineTarget, int fillTarget) {
+        var paths = generateSteps(config.nSteps(), boat.getTargetOrientation(), heading);
+        int outlineStart = outline.getAlpha();
+        int fillStart = bg.getAlpha();
 
         for (int i = 0; i < paths.length; i++) {
             var path = paths[i];
@@ -64,16 +80,14 @@ public class TurningCirclesOverlay extends Overlay {
 
             var frac = 1 - (double) i / (double) paths.length;
 
-            if (config.fadeOutlineAlpha())
-                outline = ColorUtil.colorWithAlpha(outline, (int) ((outline.getAlpha() - config.finalOutlineAlpha()) * frac + config.finalOutlineAlpha()));
+            if (outlineTarget >= 0)
+                outline = ColorUtil.colorWithAlpha(outline, (int) ((outlineStart - outlineTarget) * frac + outlineTarget));
 
-            if (config.fadeBackgroundAlpha())
-                bg = ColorUtil.colorWithAlpha(bg, (int) ((bg.getAlpha() - config.finalBackgroundAlpha()) * frac + config.finalBackgroundAlpha()));
+            if (fillTarget >= 0)
+                bg = ColorUtil.colorWithAlpha(bg, (int) ((fillStart - fillTarget) * frac + fillTarget));
 
             renderRotatedRect(client, g, newLoc, boatRect, path.orientation, outline, bg);
         }
-
-        return null;
     }
 
     private void renderRotatedRect(Client client, Graphics2D g, LocalPoint p, Rect r, int angle, Color outline, Color fill) {
@@ -117,29 +131,25 @@ public class TurningCirclesOverlay extends Overlay {
         var acceleration = boatManager.boatAcceleration;
         var speed = plugin.currentSpeed;
 
-        if (boatManager.isReversing()) {
-            speed *= -1;
-            acceleration *= -1;
-        }
+        var direction = boatManager.isReversing() ? -1 : 1;
+        // Keep any speed the max speed calculation doesn't account for (e.g. rapids),
+        // while still slowing down when a boost it does account for runs out.
+        var unexplainedSpeed = Math.max(0, speed - boatManager.getMaxSpeed());
 
         var dirA = SailingMath.calculateAngleDirectionBetweenOrientations(orientation, toOrientation, plugin.currentTurnDirection);
         var pos = new Point(0, 0);
         for (int i = 0; i < nSteps; i++) {
 
-            // take the max just in case we aren't accounting for something in max speed calculation
-            var maxSpeed = Math.max(boatManager.getMaxSpeed(i), plugin.currentSpeed);
-
             if (orientation != toOrientation) {
                 orientation += dA * dirA;
             }
 
-            speed += acceleration;
-            speed = !boatManager.isReversing() ? Math.min(maxSpeed, speed) : Math.max(-maxSpeed, speed);
+            speed = SailingMath.nextSpeed(speed, boatManager.getMaxSpeed(i) + unexplainedSpeed, acceleration);
 
             orientation = SailingMath.cycleOrientation(orientation);
 
             var angleInDegrees = SailingMath.orientationToDegrees(orientation);
-            var v = SailingMath.getVelocity(speed, angleInDegrees);
+            var v = SailingMath.getVelocity(speed * direction, angleInDegrees);
             pos = new Point(pos.getX() + v.getX(), pos.getY() + v.getY());
             steps[i] = new BoatStep(pos, orientation);
         }

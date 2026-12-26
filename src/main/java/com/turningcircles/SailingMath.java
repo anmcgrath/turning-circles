@@ -53,6 +53,14 @@ public class SailingMath {
         return Math.round(Math.sqrt(Math.pow(vx / 128f, 2) + Math.pow(vy / 128f, 2)) / 0.5f) * 0.5f;
     }
 
+    /// Returns the speed one tick later, moving toward the limit by at most the acceleration.
+    /// All values are magnitudes, so callers apply the sign when reversing.
+    public static double nextSpeed(double speed, double limit, double acceleration) {
+        return speed > limit
+                ? Math.max(limit, speed - acceleration)
+                : Math.min(limit, speed + acceleration);
+    }
+
     public static int round(double value) {
         // behave as in +ve numbers - round to the large abs number
         var rounded = Math.round(Math.abs(value)) * Math.signum(value);

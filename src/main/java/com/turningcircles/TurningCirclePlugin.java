@@ -59,6 +59,20 @@ public class TurningCirclePlugin extends Plugin {
     private LocalPoint lastLoc = null;
 
 
+    final BoatCourse course = new BoatCourse();
+
+    @Subscribe(priority = -1)
+    public void onMenuOptionClicked(MenuOptionClicked event) {
+        if (event.isConsumed() || event.getMenuAction() != MenuAction.SET_HEADING
+                || !boatManager.isNavigating()
+                || event.getMenuEntry().getWorldViewId() != client.getTopLevelWorldView().getId())
+            return;
+
+        var boat = boatManager.getBoatEntity();
+        if (boat != null)
+            course.select(event.getId(), boat.getTargetOrientation());
+    }
+
     @Override
     protected void startUp() throws Exception {
         overlayManager.add(turningCirclesOverlay);
@@ -71,6 +85,7 @@ public class TurningCirclePlugin extends Plugin {
 
     @Override
     protected void shutDown() throws Exception {
+        course.clear();
         overlayManager.remove(turningCirclesOverlay);
         overlayManager.remove(boatStatsOverlay);
 
@@ -81,8 +96,15 @@ public class TurningCirclePlugin extends Plugin {
     @Subscribe
     public void onGameTick(GameTick e) {
         var boatEntity = boatManager.getBoatEntity();
-        if (boatEntity == null)
+        if (boatEntity == null) {
+            course.clear();
             return;
+        }
+
+        if (boatManager.isNavigating())
+            course.tick(boatEntity.getTargetOrientation());
+        else
+            course.clear();
 
         var loc = boatEntity.getTargetLocation();
         if (lastLoc != null) {
