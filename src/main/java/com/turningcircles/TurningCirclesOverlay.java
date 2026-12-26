@@ -48,15 +48,23 @@ public class TurningCirclesOverlay extends Overlay {
         var bc = boat.getConfig();
         var boatRect = new Rect(bc.getBoundsX(), bc.getBoundsY(), bc.getBoundsWidth(), bc.getBoundsHeight());
 
-        var mouseHeading = plugin.calculateMouseHeading(client, boat.getLocalLocation());
+        int orientation = boat.getTargetOrientation();
+        int course = plugin.course.heading(orientation);
+        boolean showCourse = config.showCurrentCourse() && plugin.currentSpeed > 0;
 
-        var paths = generateSteps(
-                config.nSteps(),
-                boat.getTargetOrientation(),
-                mouseHeading);
+        if (config.showMousePreview()) {
+            int mouseHeading = plugin.calculateMouseHeading(client, boat.getLocalLocation());
+            if (!showCourse || mouseHeading != course)
+                drawPath(g, boat, boatRect, mouseHeading, config.renderColor(), config.fillColor());
+        }
+        if (showCourse)
+            drawPath(g, boat, boatRect, course, config.courseColor(), null);
 
-        var outline = config.renderColor();
-        var bg = config.fillColor();
+        return null;
+    }
+
+    private void drawPath(Graphics2D g, WorldEntity boat, Rect boatRect, int heading, Color outline, Color bg) {
+        var paths = generateSteps(config.nSteps(), boat.getTargetOrientation(), heading);
 
         for (int i = 0; i < paths.length; i++) {
             var path = paths[i];
@@ -67,13 +75,11 @@ public class TurningCirclesOverlay extends Overlay {
             if (config.fadeOutlineAlpha())
                 outline = ColorUtil.colorWithAlpha(outline, (int) ((outline.getAlpha() - config.finalOutlineAlpha()) * frac + config.finalOutlineAlpha()));
 
-            if (config.fadeBackgroundAlpha())
+            if (bg != null && config.fadeBackgroundAlpha())
                 bg = ColorUtil.colorWithAlpha(bg, (int) ((bg.getAlpha() - config.finalBackgroundAlpha()) * frac + config.finalBackgroundAlpha()));
 
             renderRotatedRect(client, g, newLoc, boatRect, path.orientation, outline, bg);
         }
-
-        return null;
     }
 
     private void renderRotatedRect(Client client, Graphics2D g, LocalPoint p, Rect r, int angle, Color outline, Color fill) {
@@ -103,8 +109,10 @@ public class TurningCirclesOverlay extends Overlay {
         }
         g.setColor(outline);
         g.draw(canvasPoly);
-        g.setColor(fill);
-        g.fill(canvasPoly);
+        if (fill != null) {
+            g.setColor(fill);
+            g.fill(canvasPoly);
+        }
     }
 
 

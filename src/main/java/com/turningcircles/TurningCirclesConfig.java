@@ -55,6 +55,40 @@ public interface TurningCirclesConfig extends Config {
         return false;
     }
 
+    @ConfigItem(
+            keyName = "showCurrentCourse",
+            name = "Show current trajectory",
+            description = "Predict where the boat will go without another steering click",
+            position = 30,
+            section = SECTION_PATH
+    )
+    default boolean showCurrentCourse() {
+        return false;
+    }
+
+    @ConfigItem(
+            keyName = "showMousePreview",
+            name = "Show mouse preview",
+            description = "Preview steering toward the cursor",
+            position = 40,
+            section = SECTION_PATH
+    )
+    default boolean showMousePreview() {
+        return true;
+    }
+
+    @Alpha
+    @ConfigItem(
+            keyName = "courseColor",
+            name = "Current trajectory color",
+            description = "Outline of the boat on its current course",
+            position = 100,
+            section = SECTION_STYLING
+    )
+    default Color courseColor() {
+        return ColorUtil.colorWithAlpha(Color.CYAN, 200);
+    }
+
     @Alpha
     @ConfigItem(
             keyName = "renderColor",
