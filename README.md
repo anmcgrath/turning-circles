@@ -1,13 +1,16 @@
-# Turning circles
-This plugin shows your boat's turning circles when you are sailing.
+# Turning Circles
+
+- **Preview path** shows where your boat would go if you clicked at the cursor. It's on by default.
+- **Current path** shows where your moving boat will go without another click. It follows the selected heading through the turn, then continues straight. It's off by default.
 
 <img width="260" height="251" alt="turning-circles" src="https://github.com/user-attachments/assets/1162ff6c-967b-41e5-b4fa-8c07963ed187" />
 
-Enable **Path → Show current trajectory** to see where your moving boat will go
-without another click. The cyan outlines follow your selected heading through
-the turn, then continue straight. If the plugin missed the steering command,
-it projects straight ahead from the latest known angle.
+Expand either path to enable it and set its outline, fill, and fading independently.
+When both headings match, only the current path is drawn. **Show when stopped**
+applies to the preview path.
 
-Leave **Show mouse preview** enabled to compare a new turn with your current
-course, or disable it to see just the current trajectory. Both use **Number
-of steps**. These estimates don't account for collisions.
+Under **General**, **Number of steps** sets how many ticks ahead both paths show.
+You can display boat speed and acceleration even with both paths off.
+
+The estimates don't account for collisions. If the plugin misses a steering
+command, the current path projects straight ahead from the latest known angle.

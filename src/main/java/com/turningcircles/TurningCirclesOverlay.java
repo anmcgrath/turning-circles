@@ -39,7 +39,9 @@ public class TurningCirclesOverlay extends Overlay {
         if (!boatManager.isNavigating())
             return null;
 
-        if (plugin.currentSpeed == 0 && !config.showWhenStopped())
+        boolean showPreview = config.showMousePreview() && (plugin.currentSpeed > 0 || config.showWhenStopped());
+        boolean showCurrent = config.showCurrentCourse() && plugin.currentSpeed > 0;
+        if (!showPreview && !showCurrent)
             return null;
 
         var boat = boatManager.getBoatEntity();
@@ -50,20 +52,24 @@ public class TurningCirclesOverlay extends Overlay {
 
         int orientation = boat.getTargetOrientation();
         int course = plugin.course.heading(orientation);
-        boolean showCourse = config.showCurrentCourse() && plugin.currentSpeed > 0;
 
-        if (config.showMousePreview()) {
+        if (showPreview) {
             int mouseHeading = plugin.calculateMouseHeading(client, boat.getLocalLocation());
-            if (!showCourse || mouseHeading != course)
-                drawPath(g, boat, boatRect, mouseHeading, config.renderColor(), config.fillColor());
+            if (!showCurrent || mouseHeading != course)
+                drawPath(g, boat, boatRect, mouseHeading, config.renderColor(), config.fillColor(),
+                        config.fadeOutlineAlpha() ? config.finalOutlineAlpha() : -1,
+                        config.fadeBackgroundAlpha() ? config.finalBackgroundAlpha() : -1);
         }
-        if (showCourse)
-            drawPath(g, boat, boatRect, course, config.courseColor(), null);
+        if (showCurrent)
+            drawPath(g, boat, boatRect, course, config.courseColor(), config.currentFillColor(),
+                    config.currentFadeOutlineAlpha() ? config.currentFinalOutlineAlpha() : -1,
+                    config.currentFadeBackgroundAlpha() ? config.currentFinalBackgroundAlpha() : -1);
 
         return null;
     }
 
-    private void drawPath(Graphics2D g, WorldEntity boat, Rect boatRect, int heading, Color outline, Color bg) {
+    private void drawPath(Graphics2D g, WorldEntity boat, Rect boatRect, int heading,
+                          Color outline, Color bg, int outlineTarget, int fillTarget) {
         var paths = generateSteps(config.nSteps(), boat.getTargetOrientation(), heading);
 
         for (int i = 0; i < paths.length; i++) {
@@ -72,11 +78,11 @@ public class TurningCirclesOverlay extends Overlay {
 
             var frac = 1 - (double) i / (double) paths.length;
 
-            if (config.fadeOutlineAlpha())
-                outline = ColorUtil.colorWithAlpha(outline, (int) ((outline.getAlpha() - config.finalOutlineAlpha()) * frac + config.finalOutlineAlpha()));
+            if (outlineTarget >= 0)
+                outline = ColorUtil.colorWithAlpha(outline, (int) ((outline.getAlpha() - outlineTarget) * frac + outlineTarget));
 
-            if (bg != null && config.fadeBackgroundAlpha())
-                bg = ColorUtil.colorWithAlpha(bg, (int) ((bg.getAlpha() - config.finalBackgroundAlpha()) * frac + config.finalBackgroundAlpha()));
+            if (fillTarget >= 0)
+                bg = ColorUtil.colorWithAlpha(bg, (int) ((bg.getAlpha() - fillTarget) * frac + fillTarget));
 
             renderRotatedRect(client, g, newLoc, boatRect, path.orientation, outline, bg);
         }
@@ -109,10 +115,8 @@ public class TurningCirclesOverlay extends Overlay {
         }
         g.setColor(outline);
         g.draw(canvasPoly);
-        if (fill != null) {
-            g.setColor(fill);
-            g.fill(canvasPoly);
-        }
+        g.setColor(fill);
+        g.fill(canvasPoly);
     }
 
 
