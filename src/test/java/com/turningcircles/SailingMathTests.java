@@ -53,4 +53,13 @@ public class SailingMathTests {
         Assert.assertEquals(-288, SailingMath.getVelocity(3.0, 135).getX());
         Assert.assertEquals(288, SailingMath.getVelocity(3.0, 135).getY());
     }
+
+    @Test
+    public void nextSpeedMovesTowardLimit() {
+        Assert.assertEquals(1.5, SailingMath.nextSpeed(1, 2, 0.5), 0.001);
+        Assert.assertEquals(2, SailingMath.nextSpeed(1.75, 2, 0.5), 0.001);
+        Assert.assertEquals(2, SailingMath.nextSpeed(2, 2, 0.5), 0.001);
+        Assert.assertEquals(2, SailingMath.nextSpeed(2.5, 2, 0.5), 0.001);
+        Assert.assertEquals(2.5, SailingMath.nextSpeed(3, 2, 0.5), 0.001);
+    }
 }

@@ -32,6 +32,39 @@ public class BoatCourseTest {
     }
 
     @Test
+    public void resumesStalledTurnWhenBoatStartsTurning() {
+        course.select(4, 0);
+        course.tick(0);
+        course.tick(0);
+        course.tick(0);
+        assertEquals(0, course.heading(0));
+        course.tick(128);
+        assertEquals(512, course.heading(128));
+        course.tick(256);
+        assertEquals(512, course.heading(256));
+    }
+
+    @Test
+    public void resumesStalledTurnAcrossZero() {
+        course.select(1, 1920);
+        course.tick(1920);
+        course.tick(1920);
+        course.tick(0);
+        assertEquals(128, course.heading(0));
+    }
+
+    @Test
+    public void dropsStalledTurnWhenBoatTurnsAway() {
+        course.select(4, 0);
+        course.tick(0);
+        course.tick(0);
+        course.tick(1920);
+        assertEquals(1920, course.heading(1920));
+        course.tick(0);
+        assertEquals(0, course.heading(0));
+    }
+
+    @Test
     public void ignoresInvalidSectorsAndResetsOnExit() {
         course.select(0, 512);
         course.select(-1, 512);

@@ -1,8 +1,12 @@
 package com.turningcircles;
 
 // The server supplies the next tick's angle. Keep the requested heading
-// separately until the boat finishes turning or stops responding.
+// separately until the boat finishes turning. A turn that stalls is ignored,
+// but resumes if the boat later starts turning toward the requested heading.
 final class BoatCourse {
+    // Allow one tick for the command to reach the server.
+    private static final int STALLED_TICKS = 2;
+
     private int target = -1;
     private int previous;
     private int unchangedTicks;
@@ -20,15 +24,36 @@ final class BoatCourse {
         if (target == -1)
             return;
 
-        unchangedTicks = orientation == previous ? unchangedTicks + 1 : 0;
-        previous = orientation;
-        // Allow one tick for the command to reach the server.
-        if (orientation == target || unchangedTicks >= 2)
+        if (orientation == target) {
             clear();
+            return;
+        }
+
+        if (orientation == previous) {
+            // Saturate so that a long stall can't overflow
+            unchangedTicks = Math.min(unchangedTicks + 1, STALLED_TICKS);
+            return;
+        }
+
+        // Turning away after a stall means the boat is following another command.
+        if (isStalled() && distanceToTarget(orientation) >= distanceToTarget(previous))
+            clear();
+
+        unchangedTicks = 0;
+        previous = orientation;
     }
 
     int heading(int orientation) {
-        return target == -1 ? orientation : target;
+        return target == -1 || isStalled() ? orientation : target;
+    }
+
+    private boolean isStalled() {
+        return unchangedTicks >= STALLED_TICKS;
+    }
+
+    private int distanceToTarget(int orientation) {
+        int distance = Math.abs(orientation - target);
+        return Math.min(distance, 2048 - distance);
     }
 
     void clear() {

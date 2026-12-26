@@ -12,5 +12,6 @@ applies to the preview path.
 Under **General**, **Number of steps** sets how many ticks ahead both paths show.
 You can display boat speed and acceleration even with both paths off.
 
-The estimates don't account for collisions. If the plugin misses a steering
-command, the current path projects straight ahead from the latest known angle.
+The estimates don't account for collisions or for slowing down after you lower
+your speed or sails. If the plugin misses a steering command, the current path
+projects straight ahead from the latest known angle.

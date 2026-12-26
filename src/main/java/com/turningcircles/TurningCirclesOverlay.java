@@ -71,6 +71,8 @@ public class TurningCirclesOverlay extends Overlay {
     private void drawPath(Graphics2D g, WorldEntity boat, Rect boatRect, int heading,
                           Color outline, Color bg, int outlineTarget, int fillTarget) {
         var paths = generateSteps(config.nSteps(), boat.getTargetOrientation(), heading);
+        int outlineStart = outline.getAlpha();
+        int fillStart = bg.getAlpha();
 
         for (int i = 0; i < paths.length; i++) {
             var path = paths[i];
@@ -79,10 +81,10 @@ public class TurningCirclesOverlay extends Overlay {
             var frac = 1 - (double) i / (double) paths.length;
 
             if (outlineTarget >= 0)
-                outline = ColorUtil.colorWithAlpha(outline, (int) ((outline.getAlpha() - outlineTarget) * frac + outlineTarget));
+                outline = ColorUtil.colorWithAlpha(outline, (int) ((outlineStart - outlineTarget) * frac + outlineTarget));
 
             if (fillTarget >= 0)
-                bg = ColorUtil.colorWithAlpha(bg, (int) ((bg.getAlpha() - fillTarget) * frac + fillTarget));
+                bg = ColorUtil.colorWithAlpha(bg, (int) ((fillStart - fillTarget) * frac + fillTarget));
 
             renderRotatedRect(client, g, newLoc, boatRect, path.orientation, outline, bg);
         }
@@ -129,29 +131,25 @@ public class TurningCirclesOverlay extends Overlay {
         var acceleration = boatManager.boatAcceleration;
         var speed = plugin.currentSpeed;
 
-        if (boatManager.isReversing()) {
-            speed *= -1;
-            acceleration *= -1;
-        }
+        var direction = boatManager.isReversing() ? -1 : 1;
+        // Keep any speed the max speed calculation doesn't account for (e.g. rapids),
+        // while still slowing down when a boost it does account for runs out.
+        var unexplainedSpeed = Math.max(0, speed - boatManager.getMaxSpeed());
 
         var dirA = SailingMath.calculateAngleDirectionBetweenOrientations(orientation, toOrientation, plugin.currentTurnDirection);
         var pos = new Point(0, 0);
         for (int i = 0; i < nSteps; i++) {
 
-            // take the max just in case we aren't accounting for something in max speed calculation
-            var maxSpeed = Math.max(boatManager.getMaxSpeed(i), plugin.currentSpeed);
-
             if (orientation != toOrientation) {
                 orientation += dA * dirA;
             }
 
-            speed += acceleration;
-            speed = !boatManager.isReversing() ? Math.min(maxSpeed, speed) : Math.max(-maxSpeed, speed);
+            speed = SailingMath.nextSpeed(speed, boatManager.getMaxSpeed(i) + unexplainedSpeed, acceleration);
 
             orientation = SailingMath.cycleOrientation(orientation);
 
             var angleInDegrees = SailingMath.orientationToDegrees(orientation);
-            var v = SailingMath.getVelocity(speed, angleInDegrees);
+            var v = SailingMath.getVelocity(speed * direction, angleInDegrees);
             pos = new Point(pos.getX() + v.getX(), pos.getY() + v.getY());
             steps[i] = new BoatStep(pos, orientation);
         }
