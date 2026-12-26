@@ -80,7 +80,7 @@ public interface TurningCirclesConfig extends Config {
     @Alpha
     @ConfigItem(
             keyName = "courseColor",
-            name = "Current trajectory color",
+            name = "Course color",
             description = "Outline of the boat on its current course",
             position = 100,
             section = SECTION_STYLING
